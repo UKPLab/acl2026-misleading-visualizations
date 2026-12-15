@@ -1,303 +1,406 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- Meta tags for social media banners, these should be filled in appropriatly as they are your "business card" -->
-  <!-- Replace the content tag with appropriate information -->
-  <meta name="description" content="Protecting multimodal large language models against misleading visualizations">
-  <meta property="og:title" content="Protecting multimodal LLMs against misleading visualizations"/>
-  <meta property="og:description" content="LLM, misleading visualization, question answering"/>
-  <meta property="og:url" content="https://ukplab.github.io/misleading-visualizations/"/>
-  <!-- Path to banner image, should be in the path listed below. Optimal dimenssions are 1200X630-->
-  <meta property="og:image" content="static/image/your_twitter_banner_image.png" />
-  <meta property="og:image:width" content="1200"/>
-  <meta property="og:image:height" content="630"/>
-
-
-  <!-- Keywords for your paper to be indexed by-->
-  <meta name="keywords" content="Multimodal Learning, LLM, MLLM, VLM, Misleading visualization, Misinformation">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-
   <title>Protecting multimodal large language models against misleading visualizations</title>
+  <meta name="description" content="MLLM question-answering accuracy on misleading visualizations drops to the level of a random baseline. We compare six inference-time correction methods. ACL 2026.">
+  <meta name="keywords" content="misleading visualization, misleading chart, MLLM, VLM, chart question answering, robustness, misinformation">
+  <meta property="og:title" content="Protecting multimodal large language models against misleading visualizations">
+  <meta property="og:description" content="19 MLLMs, 17 types of misleaders, six correction methods. ACL 2026.">
+  <meta property="og:url" content="https://ukplab.github.io/acl2026-misleading-visualizations/">
+  <meta property="og:image" content="static/images/page/real_world_examples.png">
   <link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
-  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
-  rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600;6..72,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f8fa; --card: #ffffff; --ink: #14202e; --ink-2: #3d4b5c; --ink-3: #6b7786;
+      --line: #e1e5ea; --navy: #1f3a5f; --navy-2: #2d5281; --navy-3: #7f9cbf; --accent: #d9663b; --accent-soft: #fbeee8;
+      --good: #2f7d4f; --purple: #8a5cc2;
+      --serif: "Newsreader", Georgia, serif; --sans: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+      --radius: 14px; --shadow: 0 1px 2px rgba(20,32,46,.05), 0 6px 22px rgba(20,32,46,.07);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 var(--sans); }
+    img { max-width: 100%; display: block; }
+    a { color: var(--navy-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1, h2, h3 { font-family: var(--serif); line-height: 1.2; margin: 0; }
+    h2 { font-size: clamp(28px, 3.4vw, 38px); margin-bottom: 10px; }
+    h3 { font-size: 21px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+    section { padding: 76px 0; }
+    section.alt { background: var(--card); border-block: 1px solid var(--line); }
+    .eyebrow { font: 600 12.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    .lead { font-size: 18px; color: var(--ink-2); max-width: 760px; margin: 0 0 28px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    figure { margin: 0; }
+    figcaption { font-size: 14px; color: var(--ink-3); margin-top: 12px; text-align: center; }
+    .note { font-size: 13px; color: var(--ink-3); margin-top: 10px; }
 
-  <link rel="stylesheet" href="static/css/bulma.min.css">
-  <link rel="stylesheet" href="static/css/bulma-carousel.min.css">
-  <link rel="stylesheet" href="static/css/bulma-slider.min.css">
-  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
-  <link rel="stylesheet"
-  href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
-  <link rel="stylesheet" href="static/css/index.css">
+    /* Nav */
+    nav.top { position: sticky; top: 0; z-index: 50; background: rgba(247,248,250,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    nav.top .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
+    nav.top .brand { display: flex; align-items: center; gap: 8px; font: 700 18px var(--serif); color: var(--ink); }
+    nav.top ul { display: flex; gap: 20px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 14.5px; }
+    nav.top ul a { color: var(--ink-2); }
+    nav.top ul a:hover { color: var(--accent); text-decoration: none; }
+    .dropdown { position: relative; }
+    .dropdown > button { background: none; border: 0; font: inherit; color: var(--ink-2); cursor: pointer; padding: 0; }
+    .dropdown .menu { display: none; position: absolute; right: 0; top: 26px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; min-width: 260px; }
+    .dropdown:hover .menu, .dropdown:focus-within .menu { display: block; }
+    .dropdown .menu a { display: block; padding: 8px 12px; border-radius: 7px; color: var(--ink); }
+    .dropdown .menu a:hover { background: var(--bg); text-decoration: none; }
+    @media (max-width: 860px) { nav.top ul li.sec { display: none; } }
 
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-  <script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
-  <script defer src="static/js/fontawesome.all.min.js"></script>
-  <script src="static/js/bulma-carousel.min.js"></script>
-  <script src="static/js/bulma-slider.min.js"></script>
-  <script src="static/js/index.js"></script>
+    /* Hero */
+    header.hero { padding: 64px 0 40px; text-align: center; background: radial-gradient(1000px 420px at 50% -10%, #e4ebf4 0%, transparent 70%); }
+    .venue { display: inline-block; font: 600 13px var(--sans); color: var(--navy); background: #e4ebf4; padding: 5px 14px; border-radius: 999px; margin-bottom: 22px; }
+    .hero h1 { font-size: clamp(40px, 6vw, 70px); letter-spacing: -.01em; color: var(--navy); max-width: 900px; margin: 0 auto; }
+    .hero .full { font: 600 clamp(19px, 2.4vw, 25px)/1.35 var(--serif); color: var(--ink); max-width: 820px; margin: 10px auto 0; }
+    .authors { margin-top: 26px; font-size: 17px; }
+    .authors a { color: var(--ink); font-weight: 600; }
+    .authors sup { color: var(--ink-3); font-weight: 500; }
+    .affils { font-size: 14px; color: var(--ink-3); margin-top: 6px; line-height: 1.7; }
+    .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: var(--ink); color: #fff; font: 600 14.5px var(--sans); border: 0; cursor: pointer; }
+    .btn:hover { background: var(--navy); text-decoration: none; }
+    .btn svg { width: 17px; height: 17px; fill: currentColor; }
+    .btn.accent { background: var(--accent); }
+    .btn.accent:hover { background: #b9532d; }
+    .readlist { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 14.5px; color: var(--ink-2); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 16px; }
+    .readlist a { font-weight: 600; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 46px; }
+    .stat { padding: 18px 12px; text-align: center; }
+    .stat .n { font: 700 32px var(--serif); color: var(--navy); line-height: 1.1; }
+    .stat .l { font-size: 13.5px; color: var(--ink-3); margin-top: 4px; }
+    .teaser { padding: 22px; margin-top: 46px; }
+
+    /* Abstract */
+    .abstract { font-size: 17px; color: var(--ink-2); max-width: 820px; }
+
+    /* Generic figure cards */
+    .figcard { padding: 22px; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: center; }
+    @media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
+    .split p { color: var(--ink-2); margin: 0 0 12px; }
+
+    /* Leaderboard */
+    .lb-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 14px; }
+    .filter { font: inherit; font-size: 14px; font-weight: 500; border: 1px solid var(--line); background: var(--card);
+      border-radius: 999px; padding: 6px 14px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 7px; }
+    .filter[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .filter .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    table.lb { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+    table.lb th, table.lb td { padding: 11px 12px; text-align: right; white-space: nowrap; }
+    table.lb th:nth-child(-n+2), table.lb td:nth-child(-n+2) { text-align: left; }
+    table.lb thead th { font-size: 12.5px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em;
+      border-bottom: 1px solid var(--line); background: #f2f5f9; }
+    table.lb thead th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+    table.lb thead th button:focus-visible { outline: 2px solid var(--accent); border-radius: 3px; }
+    table.lb thead th .arr { opacity: .35; font-size: 10px; }
+    table.lb thead th.sorted .arr { opacity: 1; color: var(--accent); }
+    table.lb .grp { border-left: 1px solid var(--line); }
+    table.lb tbody tr { border-bottom: 1px solid var(--line); transition: background .12s; }
+    table.lb tbody tr:last-child { border-bottom: 0; }
+    table.lb tbody tr:hover td { background: var(--accent-soft); }
+    table.lb td.rank { color: var(--ink-3); width: 36px; }
+    table.lb td.model { font-weight: 600; }
+    table.lb td.model .type { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 8px; }
+    table.lb td.model .type i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    table.lb td.model .yr { font-size: 11px; font-weight: 600; color: var(--accent); border: 1px solid #f0c9b8; border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+    table.lb td.best { font-weight: 700; color: var(--ink); }
+    table.lb td.best::after { content: "★"; font-size: 10px; color: var(--accent); margin-left: 3px; vertical-align: super; }
+    table.lb td.key { font-weight: 600; }
+    .lb-split { margin-top: 26px; }
+    .submit { background: linear-gradient(135deg, #1d2733 0%, #2b3a4d 100%); color: #e9edf2; border-radius: 18px; padding: 30px; }
+    .submit h3 { color: #fff; font-size: 24px; }
+    .submit p { color: #c9d1db; font-size: 15.5px; margin: 8px 0; }
+    .submit ol { padding-left: 20px; margin: 12px 0 18px; color: #dfe5ec; font-size: 15px; }
+    .submit ol li { margin: 6px 0; }
+    .submit code { font-family: var(--mono); font-size: 12.5px; background: rgba(255,255,255,.1); padding: 2px 6px; border-radius: 5px; color: #fff; }
+    .submit .btn { background: var(--accent); }
+    .submit .btn:hover { background: #e5832f; }
+
+    /* Horizontal bars */
+    .hb { padding: 24px 26px; }
+    .hb-row { display: grid; grid-template-columns: 200px 1fr 52px; gap: 12px; align-items: center; padding: 4px 0; }
+    .hb-row .name { font-size: 14.5px; }
+    .hb-row .track { position: relative; height: 18px; background: #eef1f4; border-radius: 0 4px 4px 0; }
+    .hb-row .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--navy-2); }
+    .hb-row .val { text-align: right; font: 600 13.5px var(--sans); font-variant-numeric: tabular-nums; }
+    .ref { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--ink-3); }
+    @media (max-width: 640px) { .hb-row { grid-template-columns: 1fr 48px; } .hb-row .track { grid-column: 1 / -1; grid-row: 2; } }
+
+    /* Game call-to-action */
+    .play { display: grid; grid-template-columns: 1fr 1fr; gap: 0; overflow: hidden; }
+    @media (max-width: 820px) { .play { grid-template-columns: 1fr; } }
+    .play .txt { padding: 32px; }
+    .play .txt p { color: var(--ink-2); }
+    .play .pic { background: #f2f5f9; display: flex; align-items: center; justify-content: center; padding: 22px; border-left: 1px solid var(--line); }
+    .play .pic img { max-height: 300px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+
+    pre { background: #12202f; color: #e6edf5; border-radius: 10px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.6 var(--mono); margin: 12px 0 0; }
+    .bib { position: relative; }
+    .copy { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 7px; padding: 5px 11px; font: 600 12.5px var(--sans); cursor: pointer; }
+    .copy:hover { background: rgba(255,255,255,.22); }
+    footer { padding: 36px 0 46px; font-size: 13.5px; color: var(--ink-3); text-align: center; }
+    footer img { width: 280px; margin: 0 auto 14px; opacity: .9; }
+  </style>
 </head>
-
-
-  
 <body>
 
-  <!-- <div class="logo-container">
-    <img src="static/images/tuda_ukp_logo.png" alt="Logo" class="logo" width="600" style="margin-left: auto; margin-right: auto; display: block;">
-  </div> -->
-
-<nav class="navbar" role="navigation" aria-label="main navigation">
-  <div class="navbar-brand">
-    <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
-      <span aria-hidden="true"></span>
-      <span aria-hidden="true"></span>
-      <span aria-hidden="true"></span>
-    </a>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">Misleading charts &amp; MLLMs</a>
+    <ul>
+      <li class="sec"><a href="#problem">Problem</a></li>
+      <li class="sec"><a href="game.html">Game</a></li>
+      <li class="sec"><a href="#leaderboard">Leaderboard</a></li>
+      <li class="sec"><a href="#corrections">Corrections</a></li>
+      <li class="sec"><a href="#citation">Citation</a></li>
+      <li class="dropdown">
+        <button type="button">More research ▾</button>
+        <div class="menu">
+          <a href="https://ukplab.github.io/acl2026-misviz/">Misviz</a>
+          <a href="https://ukplab.github.io/M4FC/">M4FC</a>
+        </div>
+      </li>
+    </ul>
   </div>
-  <div class="navbar-menu">
-    <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
+</nav>
 
-      <div class="navbar-item has-dropdown is-hoverable">
-        <a class="navbar-link">
-          More Research
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="venue">ACL 2026</div>
+    <h1>Protecting multimodal large language models against misleading visualizations</h1>
+    <div class="authors">
+      <a href="https://jtonglet.github.io/" target="_blank" rel="noopener">Jonathan Tonglet</a><sup>1,2,3</sup>,
+      <a href="https://www.esat.kuleuven.be/psi/TT" target="_blank" rel="noopener">Tinne Tuytelaars</a><sup>2</sup>,
+      <a href="https://people.cs.kuleuven.be/~sien.moens/" target="_blank" rel="noopener">Marie-Francine Moens</a><sup>3</sup>,
+      <a href="https://www.informatik.tu-darmstadt.de/ukp/ukp_home/head_ukp/index.en.jsp" target="_blank" rel="noopener">Iryna Gurevych</a><sup>1</sup>
+    </div>
+    <div class="affils">
+      <sup>1</sup>UKP Lab, TU Darmstadt and ATHENE &ensp; <sup>2</sup>Department of Electrical Engineering, KU Leuven &ensp; <sup>3</sup>Department of Computer Science, KU Leuven
+    </div>
+    <div class="btns">
+      <a class="btn" href="https://aclanthology.org/2026.acl-long.377.pdf" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 2.5L17.5 8H14zM8 13h8v1.6H8zm0 3.4h8V18H8zM8 9.6h4v1.6H8z"/></svg>Paper</a>
+      <a class="btn" href="https://aclanthology.org/2026.acl-long.377/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 8-4v6h2V8zM6 12.2V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.8l-6 3z"/></svg>ACL Anthology</a>
+      <a class="btn" href="https://github.com/UKPLab/acl2026-misleading-visualizations" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+      <a class="btn" href="https://aclanthology.org/2026.acl-long.377.mp4" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 5h11a2 2 0 0 1 2 2v2.5l4-2.5v10l-4-2.5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>Video</a>
+      <a class="btn accent" href="game.html"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 16h-2v-2h2zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3a2 2 0 1 0-3.4-1.4H8a4 4 0 1 1 7.1 2.3z"/></svg>Can a chart fool you? Play</a>
+    </div>
+    <div class="readlist"><span aria-hidden="true">📚</span> New to misleading charts? Browse our reading list <a href="https://github.com/UKPLab/awesome-misleading-visualizations" target="_blank" rel="noopener">awesome-misleading-visualizations</a></div>
+
+    <div class="stats">
+      <div class="card stat"><div class="n">19</div><div class="l">MLLMs evaluated</div></div>
+      <div class="card stat"><div class="n">17</div><div class="l">types of misleaders</div></div>
+      <div class="card stat"><div class="n">26.4%</div><div class="l">mean MLLM accuracy on misleading charts</div></div>
+    </div>
+  </div>
+</header>
+
+<section class="alt" id="abstract">
+  <div class="wrap">
+    <div class="eyebrow">Abstract</div>
+    <h2>MLLMs fall for misleading charts</h2>
+    <p class="abstract">Visualizations play a pivotal role in daily communication in an increasingly data-driven world. Research on multimodal large language models (MLLMs) for automated chart understanding has accelerated massively, with steady improvements on standard benchmarks. However, for MLLMs to be reliable, they must be robust to misleading visualizations, i.e., charts that distort the underlying data, leading readers to draw inaccurate conclusions. Here, we uncover an important vulnerability: MLLM question-answering (QA) accuracy on misleading visualizations drops on average to the level of the random baseline. To address this, we provide the first comparison of six inference-time methods to improve QA performance on misleading visualizations, without compromising accuracy on non-misleading ones. We find that two methods, table-based QA and redrawing the visualization, are effective, with improvements of up to 19.6 percentage points. We make our code and data available.</p>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="wrap">
+    <div class="eyebrow">The problem</div>
+    <h2>Charts that push readers to the wrong answer</h2>
+    <p class="lead">A misleader, such as an inverted or a truncated axis, distorts the data so that a question about it leads to a wrong answer.</p>
+    <figure class="card figcard">
+      <img src="static/images/page/real_world_examples.png" alt="Three real-world misleading visualizations with multiple-choice questions" loading="lazy">
+      <figcaption>Three real-world misleading charts (Lo et al., 2022) with a question each. The correct answer is green; the wrong answer that the misleader supports is purple.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="alt" id="game">
+  <div class="wrap">
+    <div class="card play">
+      <div class="txt">
+        <div class="eyebrow">Game</div>
+        <h2>Can a chart fool you?</h2>
+        <p>Answer the questions of CALVI and of our real-world dataset, then find out which misleader was hiding in the chart.</p>
+        <a class="btn accent" href="game.html">Play the game</a>
+      </div>
+      <div class="pic"><img src="calvi_examples/2.png" alt="A CALVI line chart with an inverted vertical axis" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="leaderboard">
+  <div class="wrap">
+    <div class="eyebrow">Leaderboard</div>
+    <h2>Accuracy on misleading and non-misleading charts</h2>
+    <p class="lead">Every MLLM loses accuracy on misleading charts, 23.8 points on average. Click a column to sort and a category to filter.</p>
+
+    <div class="lb-controls" role="group" aria-label="Filter models">
+      <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+      <button class="filter" type="button" data-filter="com" aria-pressed="false"><span class="dot" style="background:#c98b2e"></span>Commercial</button>
+      <button class="filter" type="button" data-filter="open" aria-pressed="false"><span class="dot" style="background:#4c6b8a"></span>Open-weight</button>
+      <button class="filter" type="button" data-filter="chart" aria-pressed="false"><span class="dot" style="background:#a8443a"></span>Chart-specialized</button>
+    </div>
+    <div class="table-wrap">
+      <table class="lb">
+        <thead><tr id="lb-head"></tr></thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </div>
+
+    <div class="lb-split">
+      <div class="submit">
+        <h3>Add your model to the leaderboard</h3>
+        <p>Have a new MLLM or a new correction method? Get in touch and we will add it to this leaderboard.</p>
+        <ol>
+          <li>Run your model on the misleading and non-misleading datasets of the repository.</li>
+          <li>Score it with <code>python src/evaluate.py --results_folder &lt;folder&gt; --output_file &lt;file&gt;.csv</code>.</li>
+          <li>Send us the predictions, the evaluation output, and a link to your paper or code.</li>
+        </ol>
+        <a class="btn" href="mailto:jonathan.tonglet@tu-darmstadt.de?subject=Misleading%20visualizations%20leaderboard%20submission">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4.4 7H4v.3l8 5.6 8-5.6V7h-.4L12 12.2z"/></svg>
+          Contact Jonathan Tonglet
         </a>
-        <div class="navbar-dropdown">
-          <a class="navbar-item" href="https://ukplab.github.io/acl2026-misviz/">
-            Misviz
-          </a>
-        <a class="navbar-item" href="https://ukplab.github.io/M4FC/">
-            M4FC
-          </a>
-        </div>
-      </div>
-    </div>
-
-  </div>
-  </nav>
-
-  <section class="hero">
-    <div class="hero-body">
-      <div class="container is-max-desktop">
-        <div class="columns is-centered">
-          <div class="column has-text-centered">
-            <h1 class="title is-1 publication-title"><img src="static/images/project_icon.png" width="0" /> Protecting multimodal large language models against misleading visualizations</h1>
-            <div class="is-size-5 publication-authors">
-              <!-- Paper authors -->
-              <span class="author-block">
-                <a href="https://jtonglet.github.io/" target="_blank"><b>Jonathan Tonglet</b></a><sup>1,2,3</sup>,</span>
-                <span class="author-block">
-                  <a href="https://www.esat.kuleuven.be/psi/TT" target="_blank"><b>Tinne Tuytelaars</b></a><sup>2</sup>,</span>
-                  <span class="author-block">
-                    <a href="https://people.cs.kuleuven.be/~sien.moens/" target="_blank"><b>Marie-Francine Moens</b></a><sup>3</sup>,</span>
-                    <span class="author-block">
-                      <a href="https://www.informatik.tu-darmstadt.de/ukp/ukp_home/head_ukp/index.en.jsp" target="_blank"><b>Iryna Gurevych</b></a><sup>1</sup>
-                    </span>
-                  </div> 
-
-                  <div class="is-size-5 publication-authors">
-                    <span class="author-block">
-                      <sup>1</sup>UKP Lab, TU Darmstadt &emsp;
-                      <sup>2</sup>Electrical Engineering, KU Leuven&emsp;
-                      <sup>3</sup>Computer Science, KU Leuven&emsp;
-                    </span>
-                  </div>
-
-                  <div class="column has-text-centered">
-                    <div class="publication-links">
-                         <!-- Arxiv PDF link -->
-                      <span class="link-block">
-                        <a href="https://arxiv.org/pdf/2502.20503" target="_blank"
-                        class="external-link button is-normal is-rounded is-dark">
-                        <span class="icon">
-                          <i class="fas fa-file-pdf"></i>
-                        </span>
-                        <span>Paper</span>
-                      </a>
-                    </span>
-
-                    <!-- Supplementary PDF link
-                    <span class="link-block">
-                      <a href="static/pdfs/supplementary_material.pdf" target="_blank"
-                      class="external-link button is-normal is-rounded is-dark">
-                      <span class="icon">
-                        <i class="fas fa-file-pdf"></i>
-                      </span>
-                      <span>Supplementary</span>
-                    </a>
-                  </span> -->
-
-                  <!-- Github link -->
-                  <span class="link-block">
-                    <a href="https://github.com/UKPLab/arxiv2025-misleading-visualizations" target="_blank"
-                    class="external-link button is-normal is-rounded is-dark">
-                    <span class="icon">
-                      <i class="fab fa-github"></i>
-                    </span>
-                    <span>Code</span>
-                  </a>
-                </span>
-
-
-                <!-- ArXiv abstract Link -->
-                <span class="link-block">
-                  <a href="https://arxiv.org/abs/2502.20503" target="_blank"
-                  class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                    <i class="ai ai-arxiv"></i>
-                  </span>
-                  <span>arXiv</span>
-                </a>
-              </span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
 </section>
 
+<section class="alt" id="corrections">
+  <div class="wrap">
+    <div class="eyebrow">Corrections</div>
+    <h2>Six ways to protect an MLLM</h2>
+    <p class="lead">We compare six inference-time methods on three mid-sized open-weight MLLMs. The two that work replace the misleading chart: answering from the extracted table, or redrawing the chart from it.</p>
+    <figure class="card figcard">
+      <img src="static/images/page/correction_methods.png" alt="The six correction methods applied to a CALVI chart with inconsistent tick intervals" loading="lazy">
+      <figcaption>The six methods on a CALVI chart with inconsistent tick intervals. Only redrawing the chart leads to the correct answer here.</figcaption>
+    </figure>
 
-<!-- Teaser image-->
-<section class="hero teaser">
-  <div class="container is-max-desktop">
-    <div class="hero-body">
-      <h2 class="title is-3 has-text-centered">What are misleading visualizations?</h2>
-      <h2 class="subtitle has-text-justified">
-        Charts are useful tools to communicate data insights. However, deceiving design patterns, such as truncated, inverted, or dual axes, can lead readers to inaccurate interpretations of the underlying data.
-        Such misleading visualizations have been used to propagate and increase belief in disinformation during crises, and are effective to deceive humans. <br>
-        <span style="font-weight:bold;"> What about multimodal large language models (MLLMs)?   Are they vulnerable too? </span>
-        Yes! 😧 Their chart QA performance is reduced to the level of the random baseline, up to 65.5 percentage points lower than their performance on the ChartQA benchmark.
-      </h2>
-      <img src="static/images/real_world_examples.png" height="60%"/>
-      <!-- <h2 class="subtitle has-text-centered">Example tasks in <span style="font-weight:bold;">BLINK</span>.</h2> -->
-      <h2 class="hero-body has-text-centered">
-        <!-- <br> -->
-        Three examples of misleading visualizations with QA pairs.
-      </h2>
-    </div>
+    <figure class="card figcard" style="margin-top:18px">
+      <img src="static/images/page/correction_results.png" alt="Change in accuracy of qwen2vl-7B, ovis1.6-9B and internvl2.5-8B with each of the six correction methods" loading="lazy">
+      <figcaption>Change in accuracy (percentage points) compared to Experiment 1 for each correction method. Blue: misleading charts; orange: non-misleading charts. Hatched bars are statistically significant changes (p ≤ 0.05).</figcaption>
+    </figure>
   </div>
 </section>
-<!-- End teaser image -->
 
-
-<!-- Paper abstract -->
-<section class="section hero is-light">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Abstract</h2>
-        <div class="content has-text-justified">
-          <p>
-            We assess the vulnerability of multimodal large language models (MLLMs) to misleading visualizations, charts that distort the underlying data table  using deceptive techniques such as truncated or inverted axes, leading readers to draw inaccurate conclusions that may support disinformation. While MLLMs have shown steady improvement on standard chart reasoning benchmarks, our analysis reveals that their performance on misleading visualizations remains close to the level of the random baseline. To mitigate this vulnerability, we introduce six inference-time methods to improve the question-answering performance of MLLMs on misleading visualizations while preserving their higher accuracy on non-misleading ones. The most effective approach consists of (1) extracting the underlying data table and (2) using a text-only large language model to answer the question based on the table. This method improves question-answering performance on misleading visualizations by 15.4 to 19.6 percentage points.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-<!-- End paper abstract -->
-
-
-<!-- Accuracy -->
-<section class="section hero">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-five-sixths">
-        <h2 class="title is-3">MLLMs are vulnerable to misleading visualizations</h2>
-        <img src="static/images/accuracy.png" width="70%"/>
-        <h2 class="content has-text-justified">
-          We compare the chart question-answering accuracy of 16 MLLMs on 3 datasets: (1) a collection of misleading visualizations, (2)  a collection of non-misleading visualizations, (3) the reference ChartQA benchmark, which contains non-misleading visualizations.
-          MLLMs perform much worse on misleading visualizations than on non-misleading ones. In fact, they do not perform better than the random baseline on average.
-        </h2>
-        
-      </div>
+<section id="citation">
+  <div class="wrap">
+    <div class="eyebrow">Citation</div>
+    <h2>BibTeX</h2>
+    <div class="bib">
+      <button class="copy" type="button" id="copy-bib">Copy</button>
+      <pre id="bibtex">@inproceedings{tonglet-etal-2026-protecting,
+    title = "Protecting multimodal large language models against misleading visualizations",
+    author = "Tonglet, Jonathan  and
+      Tuytelaars, Tinne  and
+      Moens, Marie-Francine  and
+      Gurevych, Iryna",
+    editor = "Liakata, Maria  and
+      Moreira, Viviane P.  and
+      Zhang, Jiajun  and
+      Jurgens, David",
+    booktitle = "Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+    month = jul,
+    year = "2026",
+    address = "San Diego, California, United States",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2026.acl-long.377/",
+    doi = "10.18653/v1/2026.acl-long.377",
+    pages = "8329--8349",
+    ISBN = "979-8-89176-390-6"
+}</pre>
     </div>
   </div>
 </section>
 
-<!-- Correction methods -->
-<section class="section hero is-light">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-five-sixths">
-        <h2 class="title is-3">How to mitigate this vulnerability?</h2>
-        <img src="static/images/correction_methods.png" width="70%"/>
-        <h2 class="content has-text-justified">
-          We propose six inference-time correction methods to mitigate the negative effects of misleading visualizations while preserving the high performance on non-misleading ones.
-        </h2>
-        
-      </div>
-    </div>
-  </div>
-</section>
-
-
-
-<!-- Correction results -->
-<section class="section hero">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-five-sixths">
-        <h2 class="title is-3">Table-based QA is the best correction method</h2>
-        <img src="static/images/correction_method_results.png" width="70%"/>
-        <h2 class="content has-text-justified">
-          Among all correction methods, the most promising is to extract the underlying table using a MLLM, then provide the table without the chart image to a text-only LLM, framing the task as Table-QA.
-          However, gains are modest (~15–20 percentage points) and depend on table extraction quality—highlighting the need for further research!
-          Learn more by reading our paper and stay tuned for future work!
-        </h2>
-        
-      </div>
-    </div>
-  </div>
-</section>
-
-
-
-
-
-<!--BibTex citation -->
-  <section class="section" id="BibTeX">
-    <div class="container is-max-desktop content">
-      <h2 class="title">BibTeX</h2>
-      <pre><code>@article{tonglet2025misleadingvisualizations,
-          title={Protecting multimodal LLMs against misleading visualizations},
-          author={Tonglet, Jonathan and Tuytelaars, Tinne and Moens, Marie-Francine and Gurevych, Iryna},
-          journal={arXiv preprint arXiv:2502.20503},
-          year={2025},
-          url={https://arxiv.org/abs/2502.20503},
-          doi={10.48550/arXiv.2502.20503}
-      }</code></pre>
-    </div>
-</section>
-<!--End BibTex citation -->
-
-
-  <footer class="footer">
-  <div class="container">
-    <div class="columns is-centered">
-      <div class="column is-8">
-        <div class="content">
-
-          <p>
-            This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a> which was adopted from the <a href="https://nerfies.github.io" target="_blank">Nerfies</a> project page.
-          </p>
-          <p>
-            <a href="https://www.flaticon.com/free-icons/benefit" title="benefit icons">Benefit icons created by Vectorslab - Flaticon</a>
-          </p>
-
-        </div>
-      </div>
-    </div>
+<footer>
+  <div class="wrap">
+    <img src="static/images/tuda_ukp_logo.png" alt="UKP Lab, TU Darmstadt">
+    <p>Questions or broken links? <a href="https://github.com/UKPLab/acl2026-misleading-visualizations/issues" target="_blank" rel="noopener">Open an issue on GitHub</a>.</p>
   </div>
 </footer>
 
-<!-- Statcounter tracking code -->
-  
-<!-- You can add a tracker to track page visits by creating an account at statcounter.com -->
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-    <!-- End of Statcounter Code -->
+  /* Leaderboard: Table 3 and Table 6 (2025 models) of the paper. */
+  const TYPES = { com: ["Commercial", "#c98b2e"], open: ["Open-weight", "#4c6b8a"], chart: ["Chart-specialized", "#a8443a"] };
+  const M = [
+    ["llava-7B", "open", 25.2, 42.7],
+    ["llava-13B", "open", 25.9, 41.1],
+    ["qwen2vl-2B", "open", 27.3, 39.5],
+    ["tinychart-3B", "chart", 18.9, 22.6],
+    ["gpt4", "com", 30.8, 52.4],
+    ["chartinstruction-13B", "chart", 28.0, 35.5],
+    ["internvl2.5-2B", "open", 16.1, 44.4],
+    ["chartgemma-3B", "chart", 18.9, 23.4],
+    ["ovis1.6-9B", "open", 24.5, 57.3],
+    ["qwen2vl-7B", "open", 22.4, 50.8],
+    ["internvl2.5-4B", "open", 21.0, 50.0],
+    ["internvl2.5-8B", "open", 24.5, 57.3],
+    ["ovis1.6-27B", "open", 26.6, 55.7],
+    ["gemini-1.5-flash", "com", 28.0, 59.7],
+    ["gpt4o", "com", 36.4, 64.5],
+    ["gemini-1.5-pro", "com", 34.3, 66.9],
+    ["internvl2.5-26B", "open", 21.7, 55.7],
+    ["internvl2.5-38B", "open", 31.5, 63.7],
+    ["claude-3.5-sonnet", "com", 39.9, 71.8],
+    ["Gemini-2.5-flash", "com", 42.0, 66.9, 2025],
+    ["GPT5-mini", "com", 53.2, 81.5, 2025],
+    ["GPT5", "com", 55.9, 89.5, 2025],
+  ].map(r => ({ name: r[0], type: r[1], mis: r[2], non: r[3], year: r[4], drop: +(r[3] - r[2]).toFixed(1) }));
+  const COLS = [["mis", "Misleading"], ["non", "Non-misleading"], ["drop", "Drop"]];
+  let sortKey = "mis", sortDir = -1, filter = "all";
+  function renderHead() {
+    $("lb-head").innerHTML = '<th scope="col">#</th><th scope="col">Model</th>' + COLS.map(([k, lab], i) => {
+      const on = k === sortKey;
+      return `<th scope="col" class="${on ? "sorted" : ""} ${i === 2 ? "grp" : ""}" aria-sort="${on ? (sortDir < 0 ? "descending" : "ascending") : "none"}">` +
+        `<button type="button" data-sort="${k}">${lab}<span class="arr">${on && sortDir > 0 ? "▲" : "▼"}</span></button></th>`;
+    }).join("");
+  }
+  function renderBody() {
+    const rows = M.filter(m => filter === "all" || m.type === filter).sort((a, b) => sortDir * (a[sortKey] - b[sortKey]));
+    const best = { mis: Math.max(...M.map(m => m.mis)), non: Math.max(...M.map(m => m.non)), drop: null };
+    $("lb-body").innerHTML = rows.map((m, i) => {
+      const t = TYPES[m.type];
+      const cell = (k, extra) => `<td class="${m[k] === best[k] ? "best" : ""} ${extra}">${m[k].toFixed(1)}</td>`;
+      return `<tr><td class="rank">${i + 1}</td><td class="model">${esc(m.name)}${m.year ? `<span class="yr">${m.year}</span>` : ""}<span class="type"><i style="background:${t[1]}"></i>${t[0]}</span></td>` +
+        cell("mis", "key") + cell("non", "") + cell("drop", "grp") + "</tr>";
+    }).join("");
+  }
+  $("lb-head").addEventListener("click", e => {
+    const b = e.target.closest("button[data-sort]");
+    if (!b) return;
+    if (b.dataset.sort === sortKey) sortDir = -sortDir; else { sortKey = b.dataset.sort; sortDir = sortKey === "drop" ? 1 : -1; }
+    renderHead(); renderBody();
+  });
+  document.querySelectorAll(".filter").forEach(b => b.addEventListener("click", () => {
+    filter = b.dataset.filter;
+    document.querySelectorAll(".filter").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderBody();
+  }));
+  renderHead(); renderBody();
 
-  </body>
-  </html>
+
+  $("copy-bib").addEventListener("click", () => {
+    navigator.clipboard.writeText($("bibtex").textContent).then(() => {
+      $("copy-bib").textContent = "Copied"; setTimeout(() => $("copy-bib").textContent = "Copy", 1500);
+    });
+  });
+})();
+</script>
+</body>
+</html>

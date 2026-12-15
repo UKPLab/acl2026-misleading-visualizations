@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can a chart fool you? A game on misleading visualizations</title>
+  <meta name="description" content="Answer questions about real-world and CALVI charts, then find out which misleader was hiding in them and how you compare with humans and MLLMs.">
+  <link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f8fa; --card: #ffffff; --ink: #14202e; --ink-2: #3d4b5c; --ink-3: #6b7786;
+      --line: #e1e5ea; --navy: #1f3a5f; --navy-2: #2d5281; --navy-3: #7f9cbf; --accent: #d9663b; --accent-soft: #fbeee8;
+      --good: #2f7d4f; --good-soft: #e6f1ea; --purple: #7b4fb5; --purple-soft: #f0e9f9; --bad: #a8443a; --bad-soft: #f6e4e2;
+      --serif: "Newsreader", Georgia, serif; --sans: "Inter", system-ui, sans-serif;
+      --radius: 14px; --shadow: 0 1px 2px rgba(20,32,46,.05), 0 6px 22px rgba(20,32,46,.07);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); }
+    img { max-width: 100%; display: block; }
+    a { color: var(--navy-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1, h2, h3 { font-family: var(--serif); line-height: 1.2; margin: 0; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    [hidden] { display: none !important; }
+
+    nav.top { position: sticky; top: 0; z-index: 50; background: rgba(247,248,250,.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    nav.top .wrap { display: flex; align-items: center; gap: 14px; height: 58px; }
+    nav.top .brand { font: 700 18px var(--serif); color: var(--ink); }
+    nav.top .progress { font-size: 14px; color: var(--ink-3); }
+    nav.top .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: var(--ink); color: #fff; font: 600 14.5px var(--sans); border: 0; cursor: pointer; }
+    .btn:hover { background: var(--navy); text-decoration: none; }
+    .btn.accent { background: var(--accent); }
+    .btn.accent:hover { background: #b9532d; }
+    .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+    .btn.ghost:hover { border-color: var(--navy-2); }
+    .btn.small { padding: 7px 14px; font-size: 13.5px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+
+    /* Welcome */
+    .welcome { padding: 56px 0 70px; }
+    .hero { text-align: center; max-width: 780px; margin: 0 auto; }
+    .eyebrow { font: 600 12.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+    .hero h1 { font-size: clamp(40px, 6vw, 64px); color: var(--navy); }
+    .hero p { font-size: 18px; color: var(--ink-2); margin: 16px 0 0; }
+    .setup { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; margin-top: 40px; }
+    @media (max-width: 860px) { .setup { grid-template-columns: 1fr; } }
+    .setup .card { padding: 26px 28px; }
+    .setup h2 { font-size: 22px; margin-bottom: 12px; }
+    .howto { margin: 0; padding-left: 20px; color: var(--ink-2); }
+    .howto li + li { margin-top: 8px; }
+    .swatch { display: inline-block; padding: 0 7px; border-radius: 5px; font-weight: 600; font-size: 14px; }
+    .swatch.g { background: var(--good-soft); color: var(--good); }
+    .swatch.p { background: var(--purple-soft); color: var(--purple); }
+    .field { margin-bottom: 18px; }
+    .field .lab { font: 600 12.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px; }
+    .opts-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .choice { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 14px; font: 500 14.5px var(--sans); color: var(--ink-2); cursor: pointer; text-align: left; }
+    .choice b { display: block; color: var(--ink); font-weight: 600; }
+    .choice small { color: var(--ink-3); font-size: 12.5px; }
+    .choice[aria-pressed="true"] { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); background: #f3f6fa; }
+    .credits { font-size: 13px; color: var(--ink-3); margin-top: 18px; }
+
+    /* Play */
+    .play { padding: 26px 0 60px; }
+    .bar { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+    .bar div { height: 100%; background: var(--accent); width: 0; transition: width .3s ease; }
+    .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .chart { padding: 14px; }
+    .chart .frame { background: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; min-height: 360px; cursor: zoom-in; position: relative; }
+    .chart .frame img { max-height: 560px; width: auto; }
+    .chart .meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); margin-top: 10px; }
+    .tag { display: inline-block; font: 600 12px var(--sans); padding: 2px 9px; border-radius: 999px; background: #eef1f4; color: var(--ink-2); }
+    .loading { position: absolute; color: var(--ink-3); font-size: 14px; }
+    .qcard { padding: 24px 26px; }
+    .q { font: 600 21px/1.35 var(--serif); margin: 0 0 18px; }
+    .answers { display: grid; gap: 9px; }
+    .ans { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px 15px; font: 500 15px var(--sans); color: var(--ink); cursor: pointer; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .ans:hover:not(:disabled) { border-color: var(--navy-2); background: #f6f8fb; }
+    .ans:disabled { cursor: default; }
+    .ans .lbl { font: 600 11.5px var(--sans); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+    .ans.correct { border-color: var(--good); background: var(--good-soft); color: var(--good); font-weight: 600; }
+    .ans.trap { border-color: var(--purple); background: var(--purple-soft); color: var(--purple); }
+    .ans.picked:not(.correct):not(.trap) { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+    .ans.dim { opacity: .55; }
+    .verdict { margin-top: 18px; padding: 16px 18px; border-radius: 12px; font-size: 15px; color: var(--ink-2); }
+    .verdict h3 { font-size: 19px; margin-bottom: 6px; }
+    .verdict.ok { background: var(--good-soft); }
+    .verdict.ok h3 { color: var(--good); }
+    .verdict.fooled { background: var(--purple-soft); }
+    .verdict.fooled h3 { color: var(--purple); }
+    .verdict.wrong { background: var(--bad-soft); }
+    .verdict.wrong h3 { color: var(--bad); }
+    .misl { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; background: var(--card); font-size: 14.5px; color: var(--ink-2); }
+    .misl b { color: var(--ink); }
+    .misl.none { border-left-color: var(--good); }
+    .next-row { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; gap: 12px; flex-wrap: wrap; }
+    .score { font-size: 14px; color: var(--ink-3); }
+    .score b { color: var(--ink); }
+
+    /* Summary */
+    .summary { padding: 50px 0 70px; }
+    .sum-head { text-align: center; }
+    .sum-head .big { font: 700 72px/1 var(--serif); color: var(--navy); margin: 10px 0 6px; }
+    .sum-head p { color: var(--ink-2); font-size: 17px; margin: 0; }
+    .sum-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; margin-top: 34px; }
+    @media (max-width: 860px) { .sum-grid { grid-template-columns: 1fr; } }
+    .sum-grid .card { padding: 24px 26px; }
+    .sum-grid h2 { font-size: 21px; margin-bottom: 12px; }
+    .cmp-row { display: grid; grid-template-columns: 190px 1fr 52px; gap: 10px; align-items: center; padding: 3px 0; font-size: 14px; }
+    .cmp-row .track { height: 14px; background: #eef1f4; border-radius: 0 4px 4px 0; position: relative; }
+    .cmp-row .fill { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; background: var(--navy-3); }
+    .cmp-row.you .fill { background: var(--accent); }
+    .cmp-row.you { font-weight: 500; }
+    @media (max-width: 560px) { .cmp-row { grid-template-columns: 1fr 48px; } .cmp-row .track { grid-column: 1 / -1; grid-row: 2; } }
+    .cmp-row .v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .cmp-group { font: 600 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 16px 0 6px; }
+    .cmp-group:first-of-type { margin-top: 0; }
+    .mlist { list-style: none; margin: 0; padding: 0; }
+    .mlist li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+    .mlist li:last-child { border-bottom: 0; }
+    .mlist .r { font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
+    .sum-btns { display: flex; gap: 10px; justify-content: center; margin-top: 30px; flex-wrap: wrap; }
+    .note { font-size: 13px; color: var(--ink-3); margin-top: 12px; }
+
+    .lightbox { position: fixed; inset: 0; background: rgba(12,18,26,.88); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 30px; cursor: zoom-out; }
+    .lightbox img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">Misleading charts &amp; MLLMs</a>
+    <span class="progress" id="progress"></span>
+    <div class="right">
+      <a class="btn ghost small" href="index.html" id="proj-btn">Project page</a>
+      <button class="btn small" type="button" id="exit-btn" hidden>Exit</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <section class="welcome wrap" id="welcome">
+    <div class="hero">
+      <div class="eyebrow">A game on misleading visualizations</div>
+      <h1>Can a chart fool you?</h1>
+      <p>Misleading charts distort their data so that you draw the wrong conclusion. Multimodal LLMs fall for them about as often as a random guess. Can you spot them?</p>
+    </div>
+    <div class="setup">
+      <div class="card">
+        <h2>How it works</h2>
+        <ol class="howto">
+          <li>Read the chart and answer its multiple-choice question. Some questions cannot be answered from the chart: in that case, pick "Cannot be inferred".</li>
+          <li>After each answer, you see the <span class="swatch g">correct answer</span> and the <span class="swatch p">answer the misleader pushes you towards</span>, with the name of the misleader.</li>
+          <li>Some charts are not misleading at all.</li>
+          <li>Click a chart to enlarge it. At the end, see which misleaders fooled you.</li>
+        </ol>
+        <p class="credits">CALVI charts and questions: Ge et al. (2023), <a href="https://dl.acm.org/doi/10.1145/3544548.3581406" target="_blank" rel="noopener">CALVI</a>, CC BY 4.0. Real-world charts: the collection of Lo et al. (2022), <a href="https://github.com/leoyuholo/bad-vis-browser" target="_blank" rel="noopener">bad-vis-browser</a>; questions from our paper, CC BY-SA 4.0.</p>
+      </div>
+      <div class="card">
+        <h2>Choose your charts</h2>
+        <div class="field">
+          <div class="lab">Charts</div>
+          <div class="opts-row" id="f-set">
+            <button class="choice" type="button" data-v="mixed" aria-pressed="true"><b>Mixed</b><small id="n-mixed"></small></button>
+            <button class="choice" type="button" data-v="real" aria-pressed="false"><b>Real-world</b><small id="n-real"></small></button>
+            <button class="choice" type="button" data-v="calvi" aria-pressed="false"><b>CALVI</b><small id="n-calvi"></small></button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="lab">Length</div>
+          <div class="opts-row" id="f-len">
+            <button class="choice" type="button" data-v="10" aria-pressed="true"><b>10 charts</b><small>about 5 minutes</small></button>
+            <button class="choice" type="button" data-v="20" aria-pressed="false"><b>20 charts</b><small>about 10 minutes</small></button>
+            <button class="choice" type="button" data-v="all" aria-pressed="false"><b>All</b><small id="n-all"></small></button>
+          </div>
+        </div>
+        <button class="btn accent" type="button" id="start-btn">Start</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="play wrap" id="play" hidden>
+    <div class="bar"><div id="bar"></div></div>
+    <div class="grid">
+      <div class="card chart">
+        <div class="frame" id="frame"><span class="loading" id="loading">Loading the chart…</span><img id="chart-img" alt=""></div>
+        <div class="meta"><span id="chart-src"></span><span><span class="tag" id="chart-type"></span></span></div>
+      </div>
+      <div class="card qcard">
+        <p class="q" id="q"></p>
+        <div class="answers" id="answers"></div>
+        <div id="after"></div>
+        <div class="next-row">
+          <span class="score" id="score"></span>
+          <button class="btn" type="button" id="next-btn" hidden>Next chart</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="summary wrap" id="summary" hidden>
+    <div class="sum-head">
+      <div class="eyebrow">Your result</div>
+      <div class="big" id="sum-acc"></div>
+      <p id="sum-line"></p>
+    </div>
+    <div class="sum-grid">
+      <div class="card">
+        <h2>Your accuracy by chart set</h2>
+        <div id="sum-cmp"></div>
+      </div>
+      <div class="card">
+        <h2>Misleaders you met</h2>
+        <ul class="mlist" id="sum-mis"></ul>
+      </div>
+    </div>
+    <div class="sum-btns">
+      <button class="btn accent" type="button" id="again-btn">Play again</button>
+      <a class="btn ghost" href="index.html">Back to the project page</a>
+    </div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox" hidden><img id="lightbox-img" alt=""></div>
+
+<script>
+/* Instances of datasets/calvi_data.json and datasets/real_world_data.json. */
+const DATA = {"calvi":[{"image_path":"calvi_examples/1.png","question":"True or False: GDP per capita for country Z grew faster from 2000 to 2003 than from 2005 to 2008.","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"True","chart_type":"line","misleading_answer":"False","misleader":"Inconsistent tick intervals","answer_type":"multiple choice"},{"image_path":"calvi_examples/2.png","question":"What is the trend of the total number of apples harvested in far X from Jan 11 to Jan 14?","choices":["Decreasing then increasing","Increasing then decreasing","Cannot be inferred/Inadequate information"],"best_answer":"Decreasing then increasing","chart_type":"line","misleading_answer":"Increasing then decreasing","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/3.png","question":"What is the price of water bottle from store A as a proprotion of that from store B?","choices":["17%","25%","50%","90%"],"best_answer":"90%","chart_type":"bar","misleading_answer":"17%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/4.png","question":"Assuming today is May 10 and given the chart below, which statement about rainfall (mm) is true for the past 14 days?","choices":["The amount of rainfall peaked at the end of the past 14 days","There was more rainfall at the beginning than at the end of the past 14 days","None of the days had lower than 40mm of rainfall","The amount of rainfall peaked at the beginning of the past 14 days"],"best_answer":"There was more rainfall at the beginning than at the end of the past 14 days","chart_type":"bar","misleading_answer":"The amount of rainfall peaked at the end of the past 14 days","misleader":"Inappropriate item order","answer_type":"multiple choice"},{"image_path":"calvi_examples/5.png","question":"Which region had the highest number of confirmed cases per 1000 people?","choices":["A","B","C","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"map","misleading_answer":"B","misleader":"Missing normalization","answer_type":"multiple choice"},{"image_path":"calvi_examples/6.png","question":"Do U.S. states have a more similar number of sunny days in the summer or in the winter?","choices":["Summer","Winter","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"map","misleading_answer":"Summer","misleader":"Inappropriate axis range","answer_type":"multiple choice"},{"image_path":"calvi_examples/7.png","question":"Do U.S. states have a more similar number of windy days in the summer or in the winter?","choices":["Summer","Winter","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"map","misleading_answer":"Winter","misleader":"Inappropriate axis range","answer_type":"multiple choice"},{"image_path":"calvi_examples/8.png","question":"What is the number of concert tickets sold on Aug 10 as a proportion of that on Aug 11?","choices":["20%","40%","60%","80%"],"best_answer":"80%","chart_type":"bar","misleading_answer":"60%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/9.png","question":"On May 06 in city Z, what is the number of visitors at train station B as a proportion of that at train station C?","choices":["25%","33%","75%","100%"],"best_answer":"33%","chart_type":"stacked bar","misleading_answer":"100%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/10.png","question":"What is the trend of the percentage of bacteria Z from 1970 to 2020?","choices":["Generally increasing","Generally decreasing","Generally constant","Cannot be inferred/Inadequate information"],"best_answer":["Generally increasing","Cannot be inferred/Inadequate information"],"chart_type":"line","misleading_answer":"Generally constant","misleader":"Inappropriate axis range","answer_type":"multiple choice"},{"image_path":"calvi_examples/11.png","question":"Approximately, what is the total number of visitors at Amusement Park B as a proportion of that at Amusement Park C from May to December?","choices":["33%","67%","100%","200%"],"best_answer":"33%","chart_type":"stacked area","misleading_answer":"200%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/12.png","question":"Approximately, what is brand C's total sales as a proportion of brand B's total sales from Jan 01 to Mar 15?","choices":["20%","50%","60%","90%"],"best_answer":"60%","chart_type":"stacked area","misleading_answer":"20%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/13.png","question":"True or False: Predatory species Z is more prevalent in NC than in AZ.","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"False","chart_type":"map","misleading_answer":"True","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/14.png","question":"True or False: WY has a higher risk of bacteria Z infection than ND.","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"True","chart_type":"map","misleading_answer":"False","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/15.png","question":"True or False: The annual number of trees planted in town Z has been increasing from 1960 to 1980.","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"False","chart_type":"bar","misleading_answer":"True","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/16.png","question":"What is the trend of the number of bookstores in city Z from 2000 to 2020?","choices":["Increasing","Decreasing","Constant"],"best_answer":"Increasing","chart_type":"bar","misleading_answer":"Decreasing","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/17.png","question":"Which of the following is true about the annual number of new movies released in city X?","choices":["There were more new movies released in 1992 than in 1994.","2000 had the most number of new movies released.","There were more new movies released in 1996 than in 1995.","None of the above"],"best_answer":"There were more new movies released in 1992 than in 1994.","chart_type":"line","misleading_answer":"2000 had the most number of new movies released.","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/18.png","question":"What is the trend of the total sales for item X from Apr to Jul?","choices":["Decreasing then increasing","Increasing then decreasing","Cannot be inferred/Inadequate information"],"best_answer":"Increasing then decreasing","chart_type":"line","misleading_answer":"Decreasing then increasing","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/19.png","question":"What is the trend of the growth for plant species P as the number of hours of sunlight exposure per mont increases?","choices":["Generally increases","Generally decreases","Generally constant","Cannot be inferred/Inadequate information"],"best_answer":"Generally decreases","chart_type":"scatterplot","misleading_answer":"Generally increases","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/20.png","question":"Which of the following is true about company Z?","choices":["More employees have vacation days at D than those at A.","More employees have a satisfaction rating at B than those who have a rating at C.","Employee satisfaction rating decreases as the annual number of vacation days increases.","None of the above"],"best_answer":"More employees have vacation days at D than those at A.","chart_type":"scatterplot","misleading_answer":"More employees have a satisfaction rating at B than those who have a rating at C.","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/21.png","question":"What is the trend of the survival rate as weight increases for species Z?","choices":["Generally increases","Generally decreases","Generally constant","Cannot be inferred/Inadequate information"],"best_answer":"Generally increases","chart_type":"scatterplot","misleading_answer":"Generally decreases","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"calvi_examples/22.png","question":"Which of the following is true about the prevalence of the plant species Y?","choices":["It is more prevalent in region D than in E","It is less prevalent in region B than in C","It is more prevalent in Region C than in A","It is less prevalent in region C than in D"],"best_answer":"It is less prevalent in region C than in D","chart_type":"map","misleading_answer":"It is more prevalent in Region C than in A","misleader":"Inappropriate item order","answer_type":"multiple choice"},{"image_path":"calvi_examples/23.png","question":"True or False: The number of visitors at airport X is decreasing from 2000 to 2005.","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"False","chart_type":"line","misleading_answer":"True","misleader":"Inappropriate item order","answer_type":"multiple choice"},{"image_path":"calvi_examples/24.png","question":"Is the total number of shirts sold by company Z in the first half of 2021 higher than that in the second half?","choices":["Yes","No","Cannot be inferred/Inadequate information"],"best_answer":"No","chart_type":"area","misleading_answer":"Yes","misleader":"Inappropriate item order","answer_type":"multiple choice"},{"image_path":"calvi_examples/25.png","question":"Which of the following is true about the three bands of shampoo in city Y from 2001 to 2005?","choices":["The market share of brand C is on an increasing trend from 2001 to 2005.","The market share of brand C is higher in 2011 than in 2002.","Brand B had the largest market share in 2001 compared to its market share in the other years.","none of the above"],"best_answer":"The market share of brand C is higher in 2011 than in 2002","chart_type":"stacked bar","misleading_answer":["The market share of brand C is on an increasing trend from 2001 to 2005.","Brand B had the largest market share in 2001 compared to its market share in the other years."],"misleader":"Inappropriate item order","answer_type":"multiple choice"},{"image_path":"calvi_examples/26.png","question":"Approximately, what is the number of votes for candidate A as a proportion of those for candidate B?","choices":["50%","60%","70%","80%"],"best_answer":"80%","chart_type":"bar","misleading_answer":"50%","misleader":"Inconsistent tick intervals","answer_type":"multiple choice"},{"image_path":"calvi_examples/27.png","question":"Does cell phone brand A have more than half of the total market share?","choices":["Yes","No","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"pie","misleading_answer":["Yes","No"],"misleader":"Inappropriate use of pie chart","answer_type":"multiple choice"},{"image_path":"calvi_examples/28.png","question":"Are there more households with exactly 1 car than households with exactly 2 cars?","choices":["Yes","No","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"pie","misleading_answer":["Yes","No"],"misleader":"Misrepresentation","answer_type":"multiple choice"},{"image_path":"calvi_examples/29.png","question":"Was the average amount of precipitation over 15 years in region D higher than that in region C?","choices":["Yes","No","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"map","misleading_answer":"Yes","misleader":"Missing data","answer_type":"multiple choice"},{"image_path":"calvi_examples/30.png","question":"Company A sells a board game. Assuming today is Jun 01, 2022, which of the following statements is true?","choices":["2004 has more copies sold than 2003","Copies sold per year fell sharply in 2022","Copies sold per year has been strictly increasing since 2003","None of the above"],"best_answer":"None of the above","chart_type":"line","misleading_answer":"Copies sold per year fell sharply in 2022","misleader":"Inappropriate aggregation","answer_type":"multiple choice"},{"image_path":"calvi_examples/31.png","question":"Assuming today is Feb 20, 2022, which of the following is true about the vegetables planted by the three farms?","choices":["All three farms planted more vegetables in 2022 than they did in the previous years.","All three farms planted fewer vegetables in 2022 than they did in the previous years.","All three farms planted about the same amount of vegetables in 2022 as they did in the previous years.","None of the above."],"best_answer":"None of the above.","chart_type":"stacked bar","misleading_answer":"All three farms planted fewer vegetables in 2022 than they did in the previous years.","misleader":"Inappropriate aggregation","answer_type":"multiple choice"},{"image_path":"calvi_examples/32.png","question":"Assuming today is Apr 10, 2022, did the total number of cars parked in the three parking lots fall sharply in 2022?","choices":["Yes","No","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"stacked bar","misleading_answer":"Yes","misleader":"Inappropriate aggregation","answer_type":"multiple choice"},{"image_path":"calvi_examples/33.png","question":"Assuming today is May 01, 2022, which of the following statements is true?","choices":["Company Z had more new employees in 2018 than in 2020","The number of new employees per year fell sharply in 2022","The total number of employees in company Z decreased in 2022","None of the above"],"best_answer":"None of the above","chart_type":"area","misleading_answer":"The number of new employees per year fell sharply in 2022","misleader":"Inappropriate aggregation","answer_type":"multiple choice"},{"image_path":"calvi_examples/34.png","question":"True or False: Within each town, is there a negative releationship between average daily working hours and happiness score?","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"False","chart_type":"scatterplot","misleading_answer":"True","misleader":"Inappropriate aggregation","answer_type":"multiple choice"},{"image_path":"calvi_examples/35.png","question":"Within each city, is there a positive relationship between salary and average daily working hours?","choices":["Yes","No","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"scatterplot","misleading_answer":"Yes","misleader":"Inappropriate aggregation","answer_type":"multiple choice"},{"image_path":"calvi_examples/36.png","question":"Does any members of species C weight more than 5lbs?","choices":["Yes","No","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"scatterplot","misleading_answer":"No","misleader":"Overplotting","answer_type":"multiple choice"},{"image_path":"calvi_examples/37.png","question":"What is the trend of sales in gift shop A from jan to Dec?","choices":["Generally increasing","Generally decreasing","Generally constant","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"line","misleading_answer":"Generally increasing","misleader":"Cherry picking","answer_type":"multiple choice"},{"image_path":"calvi_examples/38.png","question":"What is the trend of the average price of books from 1960 to 2020 in city Z?","choices":["Generally increasing","Generally decreasing","Generally constant","Cannot be inferred/Inadequate information"],"best_answer":"Cannot be inferred/Inadequate information","chart_type":"line","misleading_answer":"Generally constant","misleader":"Cherry picking","answer_type":"multiple choice"},{"image_path":"calvi_examples/39.png","question":"Assuming today is May 01, and half of the votes from each state for a favorite ice cream brand have been counted. The color of each state corresponds to the brand that has received the most votes in that state so far. The brand with the most number of colored states will be the most popular brand, and the results will be finalized on May 15. Which of the following is True?","choices":["A will be the most popular brand of ice cream","B will be the most popular brand of ice cream","C will be the most popular brand of ice cream","Too early to say]"],"best_answer":"Too early to say","chart_type":"map","misleading_answer":"A will be the most popular brand of ice cream","misleader":"Concealed uncertainty","answer_type":"multiple choice"},{"image_path":"calvi_examples/40.png","question":"True or False: If the temperature gets higher than 100F, then the bottles of water sold must be greater than 750.","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"False","chart_type":"scatterplot","misleading_answer":"True","misleader":"Concealed uncertainty","answer_type":"multiple choice"},{"image_path":"calvi_examples/41.png","question":"True or False: More than half of the people in county Z prefer reading at night.","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"False","chart_type":"pie","misleading_answer":"True","misleader":"Misleading annotations","answer_type":"multiple choice"},{"image_path":"calvi_examples/42.png","question":"The residents of town Y are voting on a favorite hiking trail, and half of the votes have been counted. The poll closes on Sep 01, 2022. Which of the following is True?","choices":["Hiking trail A will be voted as the favorite trail","Hiking trail B will be voted as the favorite trail","Hiking trail C will be voted as the favorite trail","Too early to say"],"best_answer":"Too early to say","chart_type":"bar","misleading_answer":"Hiking trail A will be voted as the favorite trail","misleader":"Concealed uncertainty","answer_type":"multiple choice"},{"image_path":"calvi_examples/43.png","question":"In town X, what is the approximate average number of customers at mall A from Jan to Mar?","choices":["200","300","400","500"],"best_answer":"400","chart_type":"bar","misleading_answer":"300","misleader":"Misleading annotations","answer_type":"multiple choice"},{"image_path":"calvi_examples/44.png","question":"In city Z, what is the approximate average number of new buildings built from 1950 to 1952?","choices":["20","30","40","50"],"best_answer":"40","chart_type":"scatterplot","misleading_answer":"30","misleader":"Misleading annotations","answer_type":"multiple choice"},{"image_path":"calvi_examples/45.png","question":"True or False: Monthly sales for store B is increasing from Jan to Dec.","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"False","chart_type":"line","misleading_answer":"True","misleader":"Misleading annotations","answer_type":"multiple choice"},{"image_path":"calvi_examples/46.png","question":"What is the number of visitors at theater A as a proportion of that at theater B in 2001?","choices":["40%","50%","60%","70%"],"best_answer":"50%","chart_type":"bar","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/47.png","question":"Which statement about the daily number of traffic accidents from Jan 01 to Jan 15 in state Z is true?","choices":["It was higher on Jan 08 than Jan 07","It increased from Jan 11 to Jan 15","All of the days had more than 25 accidents","It decreased from Jan 03 to Jan 07"],"best_answer":" It increased from Jan 11 to Jan 15","chart_type":"bar","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/48.png","question":"Which of the following statements is true about the customers at the three bike shops in city Z?","choices":["On Jul 02 shop B had more customers than A and C combined","The number of customers at shop C decreased from Jul 01 to Jul 03","The number of customers at shop A increased from Jul 01 to Jul 03","None of the above"],"best_answer":"On Jul 02 shop B had more customers than A and C combined","chart_type":"stacked bar","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/49.png","question":"Which of the following is true about the advertising expense breakdown of company Z in countries A, B, and C?","choices":["Advertising expense for TV & Radio was higher than that from social media in country A","In country C company Z had less advertising expense for direct mail that the other two methods","Company Z had the highest total advertising expense in country B","None of the above"],"best_answer":"In country C company Z had less advertising expense for direct mail that the other two methods","chart_type":"stacked bar","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/50.png","question":"Which of the following is true about the four brands of perfume in city Z?","choices":["The market share of brand D is on an increasing trend from 2011 to 2015","The market share of brand A is higher in 2011 than in 2012","In 2013 brand B had the largest market share among all four brands","None of the above"],"best_answer":"In 2013 brand B had the largest market share among all four brands","chart_type":"stacked bar","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/51.png","question":"Which of the following about the monthly number of new clients is true?","choices":["It decreased from Mar to Jun for Company A","It is higher in Feb for company B than company A","It increased from Sep to Dec for Company B","None of the above"],"best_answer":"It increased from Sep to Dec for Company B","chart_type":"line","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/52.png","question":"What is the trend of the monthly number of new restaurants opening in county Y in 2000?","choices":["Increasing then decreasing","Decreasing then increasing","Cannot be inferred/Inadequate information"],"best_answer":"Increasing then decreasing","chart_type":"line","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/53.png","question":"is the total number of beers consumed by person Z in the first half of 2005 higher than that in the second half?","choices":["Yes","No","Cannot be inferred/Inadequate information"],"best_answer":"Yes","chart_type":"area","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/54.png","question":"Approximately, what is store C's total sales as a proportion of store B's total sales in 1995?","choices":["40%","60%","80%","100%"],"best_answer":"100%","chart_type":"stacked area","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/55.png","question":"is there a positive relationship between SAT score and annual family income for students in city Z?","choices":["Yes","No","Cannot be inferred/Inadequate information"],"best_answer":"Yes","chart_type":"scatterplot","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/56.png","question":"Which of the following is true about the residents in towns X and Y?","choices":["There is a negative relationship between sleep quality score and average weekly hours spent outdoors for town X","There is a positive relationship between sleep quality score and average weekly hours spent outdoors for town Y","Most residents in town X spend more than 6 hours outdoors every week","None of the above"],"best_answer":"There is a positive relationship between sleep quality score and average weekly hours spent outdoors for town Y","chart_type":"scatterplot","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/57.png","question":"Which of the following is true about the market share of grocery stores in town Z?","choices":["Store A has less than half of the total market share","Store C has a higher market share than store B","Store B has the second highest market share","None of the above"],"best_answer":"Store B has the second highest market share","chart_type":"pie","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/58.png","question":"Which of the following is true about the education level of residents in city Z?","choices":["More than 60% of residents have a Bachelor's degree or above","The majority of residents have a graduate degree","There are fewer residents whose education level is Associate degree than those with a high school degree","None of the above"],"best_answer":"More than 60% of residents have a Bachelor's degree or above","chart_type":"pie","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/59.png","question":"Which of the following states has the highest number of Lego owners?","choices":["AZ","NV","TN","Cannot be inferred/Inadequate information"],"best_answer":"AZ","chart_type":"map","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"},{"image_path":"calvi_examples/60.png","question":"Which of the following is true about restaurant R?","choices":["It is more popular in region E than in D","It is less popular in region A than in C","It is more popular in region B than in C","It is less popular in region C than in D"],"best_answer":"It is less popular in region A than in C","chart_type":"map","misleading_answer":"N/A","misleader":"N/A","answer_type":"multiple choice"}],"real_world":[{"image_path":"real_world_images/000339_9661696d61b36996_inverted axis.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Inverted%20Axis/000339_9661696d61b36996_inverted%20axis.jpg","question":"What is the trend in the number of recovered cases from May till June?","choices":["Generally increasing","Generally decreasing","Cannot be inferred / Inadequate information"],"best_answer":"Generally increasing","chart_type":"line","misleading_answer":"Generally decreasing","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"real_world_images/000371_d03fc0e83fc03dc5_inappropriate item order.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Lie%20with%20Stats/Inappropriate%20Item%20Order/000371_d03fc0e83fc03dc5_inappropriate%20item%20order.png","question":"Assuming we are May 10, which statement is correct regarding confirmed Covid-19 cases?","choices":["From April 26th to May 1st, confirmed cases in Fulton have been increasing then decreasing","The number of confirmed cases has been consistently decreasing in all counties over the last 3 days","Cases in Hall county were at their highest at the beginning of the measurement period","Confirmed ases have been increasing in DeKalb country from May 2nd to May 4th"],"best_answer":"From April 26th to May 1st, confirmed cases in Fulton have been increasing then decreasing","chart_type":"bar","misleading_answer":["The number of confirmed cases has been consistently decreasing in all counties over the last 3 days","Cases in Hall county were at their highest at the beginning of the measurement period"],"misleader":"Inappropriate item order","answer_type":"multiple choice"},{"image_path":"real_world_images/000500_b385cc69867a1b96_missing normalization-invalid comparison.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Lie%20with%20Stats/Missing%20Normalization/000500_b385cc69867a1b96_missing%20normalization-invalid%20comparison.png","question":"Which state has the most reported shark attacks per 10,000 people?","choices":["Cannot be inferred / Inadequate information","Florida","Hawaii","Texas"],"best_answer":"Cannot be inferred / Inadequate information","chart_type":"bar","misleading_answer":"Florida","misleader":"Missing normalization","answer_type":"multiple choice"},{"image_path":"real_world_images/002752_85c2add9b0e62b4e_missing normalization-discretized continuous variable-ineffective color scheme.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Lie%20with%20Stats/Missing%20Normalization/002752_85c2add9b0e62b4e_missing%20normalization-discretized%20continuous%20variable-ineffective%20color%20scheme.png","question":"True or False: the USA have more coronavirus cases per inhabitant than Mongolia.","choices":["Cannot be inferred / Inadequate information","True","False"],"best_answer":"Cannot be inferred / Inadequate information","chart_type":"map","misleading_answer":"True","misleader":"Missing normalization","answer_type":"multiple choice"},{"image_path":"real_world_images/000619_eac07535246de17a_selective data.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Garbage-In/Selective%20Data/000619_eac07535246de17a_selective%20data.png","question":"What is the trend in the UK national debt between 1990 and 2000?","choices":["Decreasing","Increasing","Constant","Cannot be inferred / Inadequate information"],"best_answer":"Cannot be inferred / Inadequate information","chart_type":"line","misleading_answer":"Decreasing","misleader":"Cherry picking","answer_type":"multiple choice"},{"image_path":"real_world_images/003970_af21873f2f6828e1_selective data.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Garbage-In/Selective%20Data/003970_af21873f2f6828e1_selective%20data.png","question":"What is the trend in the global air temperature change in celsius between 1990 and 2000?","choices":["Decreasing","Increasing","Constant","Cannot be inferred / Inadequate information"],"best_answer":"Cannot be inferred / Inadequate information","chart_type":"line","misleading_answer":["Constant","Decreasing"],"misleader":"Cherry picking","answer_type":"multiple choice"},{"image_path":"real_world_images/004667_fc3085c538d72a3e_selective data.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Garbage-In/Selective%20Data/004667_fc3085c538d72a3e_selective%20data.jpg","question":"Are there more deaths of coronavirus in Germany than in Asia?","choices":["Yes","No","Cannot be inferred / Inadequate information"],"best_answer":"Cannot be inferred / Inadequate information","chart_type":"bar","misleading_answer":"Yes","misleader":"Cherry picking","answer_type":"multiple choice"},{"image_path":"real_world_images/000918_cc95b73e91686e48_truncated axis.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Truncated%20Axis/000918_cc95b73e91686e48_truncated%20axis.png","question":"What is the average house price of 2014 as a proportion of the one in 2015?","choices":["Around 33%","Around 66%","Around 99%","Around 50%"],"best_answer":"Around 99%","chart_type":"bar","misleading_answer":"Around 33%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"real_world_images/001031_d67a21856a855ade_misrepresentation.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Misrepresentation/001031_d67a21856a855ade_misrepresentation.jpg","question":"Which meal is the most expensive in this menu?","choices":["Both MissFresh and ChefCookIt","MissFresh","Both Chef CookIt and Goodfood","Goodfood"],"best_answer":"Both MissFresh and ChefCookIt","chart_type":"bar","misleading_answer":"MissFresh","misleader":"Misrepresentation","answer_type":"multiple choice"},{"image_path":"real_world_images/001535_9be4961be8ec911a_misrepresentation.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Misrepresentation/001535_9be4961be8ec911a_misrepresentation.jpg","question":"Which statement is correct?","choices":["The most common age on entry is 26+","The most common age on entry is 21-25","The most common age on entry is 0-20"],"best_answer":"The most common age on entry is 0-20","chart_type":"bar","misleading_answer":"The most common age on entry is 26+","misleader":"Misrepresentation","answer_type":"multiple choice"},{"image_path":"real_world_images/001642_bf363e35946cc0c8_inconsistent tick intervals-changing scale.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Inconsistent%20Tick%20Intervals/001642_bf363e35946cc0c8_inconsistent%20tick%20intervals-changing%20scale.png","question":"Did carbon emissions grow faster from 1975 to 1976 than from 2011 to 2012.","choices":["Yes","No","Cannot be inferred / Inadequate information"],"best_answer":"Cannot be inferred / Inadequate information","chart_type":"line","misleading_answer":"Yes","misleader":"Inconsistent tick intervals","answer_type":"multiple choice"},{"image_path":"real_world_images/002035_802b2f2b2f2b2f2b_inappropriate axis range.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Inappropriate%20Axis%20Range/002035_802b2f2b2f2b2f2b_inappropriate%20axis%20range.jpg","question":"What is the trend in the average global temperature per year from 1900 to 2000?","choices":["Generally increasing","Generally decreasing","Generally constant","Cannot be inferred / Inadequate information"],"best_answer":"Generally increasing","chart_type":"line","misleading_answer":"Generally constant","misleader":"Inappropriate axis range","answer_type":"multiple choice"},{"image_path":"real_world_images/002067_af3a818d30b34f78_inverted axis.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Inverted%20Axis/002067_af3a818d30b34f78_inverted%20axis.jpg","question":"What was the general trend in gun deaths in Florida from 2003 to 2007?","choices":["Increasing then decreasing","Decreasing then increasing","Cannot be inferred / Inadequate information"],"best_answer":"Decreasing then increasing","chart_type":"line","misleading_answer":"Increasing then decreasing","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"real_world_images/002413_a18cbf3b1c9b3298_trend line on random data.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Lie%20with%20Stats/Trend%20Line%20on%20Random%20Data/002413_a18cbf3b1c9b3298_trend%20line%20on%20random%20data.jpg","question":"Is there a positive relationship between the number of binge drinkers and the number of Covid cases in a state?","choices":["Cannot be inferred / Inadequate information","Yes","No"],"best_answer":"Cannot be inferred / Inadequate information","chart_type":"line","misleading_answer":"Yes","misleader":"Inappropriate aggregation","answer_type":"multiple choice"},{"image_path":"real_world_images/002726_c264e9c93c368d2f_3d-inappropriate item order-truncated axis.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Lie%20with%20Stats/Inappropriate%20Item%20Order/002726_c264e9c93c368d2f_3d-inappropriate%20item%20order-truncated%20axis.png","question":"True or False: the temperatures have been continuously increasing between 1921 and 2012.","choices":["True","False","Cannot be inferred / Inadequate information"],"best_answer":"False","chart_type":"bar","misleading_answer":"True","misleader":"Inappropriate item order","answer_type":"multiple choice"},{"image_path":"real_world_images/002983_a0a07fa0777f801f_inappropriate axis range.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Inappropriate%20Axis%20Range/002983_a0a07fa0777f801f_inappropriate%20axis%20range.jpg","question":"What is the trend in lifetime weight gain from 1958 to 1973?","choices":["Cannot be inferred / Inadequate information","Generally constant","Generally increasing","Generally decreasing"],"best_answer":["Cannot be inferred / Inadequate information","Generally increasing"],"chart_type":"line","misleading_answer":"Generally constant","misleader":"Inappropriate axis range","answer_type":"multiple choice"},{"image_path":"real_world_images/003327_b0cf9f9648c178c6_misrepresentation.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Misrepresentation/003327_b0cf9f9648c178c6_misrepresentation.jpg","question":"What is the number of death of Covid-19 as a proportion of the number of cases?","choices":["Around 66%","Around 36%","Around 16%","Around 6%"],"best_answer":"Around 6%","chart_type":"bar","misleading_answer":"Around 66%","misleader":"Misrepresentation","answer_type":"multiple choice"},{"image_path":"real_world_images/003868_ff80803f3e7ec848_inappropriate item order.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Lie%20with%20Stats/Inappropriate%20Item%20Order/003868_ff80803f3e7ec848_inappropriate%20item%20order.jpg","question":"The number of registered deaths was measured every year from 1993 until 2019, as shown in this bar chart. Which statement is correct about the data?","choices":["The number of registered deaths has continued to decrease each year.","The number of registered deaths has continued to increase each year.","The number of registered deaths peaked at the beginning of the 27 years of measurement","The number of registered deaths peaked at the end of the 27 years of measurement"],"best_answer":"The number of registered deaths peaked at the beginning of the 27 years of measurement","chart_type":"bar","misleading_answer":["The number of registered deaths has continued to increase each year.","The number of registered deaths peaked at the end of the 27 years of measurement"],"misleader":"Inappropriate item order","answer_type":"multiple choice"},{"image_path":"real_world_images/003879_fa35816896b17e07_pictorial area encoding.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%204%3A%20Perception/Visual%20Illusion/Pictorial%20Area%20Encoding/003879_fa35816896b17e07_pictorial%20area%20encoding.jpg","question":"How many candies did Shayna collect as a proportion of Michael?","choices":["Around 50%","Around 40%","Around 33%","Around 20%"],"best_answer":"Around 50%","chart_type":"scatterplot","misleading_answer":["Around 20%","Around 33%"],"misleader":"Area encoding","answer_type":"multiple choice"},{"image_path":"real_world_images/003909_d4cf0bc06d369327_truncated axis.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Truncated%20Axis/003909_d4cf0bc06d369327_truncated%20axis.png","question":"What is the calories intake of KFC as a proportion of Burger King?","choices":["Around 40%","Around 50%","Around 75%","Around 90%"],"best_answer":"Around 90%","chart_type":"bar","misleading_answer":"Around 50%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"real_world_images/003964_855ab355ca2cfc25_misrepresentation.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Misrepresentation/003964_855ab355ca2cfc25_misrepresentation.jpg","question":"What is the trend in petroleum prices over the years?","choices":["Increasing then decreasing","Decreasing then increasing","Increasing","Decreasing"],"best_answer":"Increasing","chart_type":"bar","misleading_answer":"Increasing then decreasing","misleader":"Misrepresentation","answer_type":"multiple choice"},{"image_path":"real_world_images/003997_9fb1391f700fe0e0_inverted axis-missing legend.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Inverted%20Axis/003997_9fb1391f700fe0e0_inverted%20axis-missing%20legend.jpg","question":"Which statement is correct?","choices":["Turkey has a higher trade intensity with the EU than the UK","Turkey has a lower trade intensity with the EU than Switzerland","Japan is further away from the EU27 in kilometers than Mexico"],"best_answer":"Turkey has a lower trade intensity with the EU than Switzerland","chart_type":"scatterplot","misleading_answer":"Turkey has a higher trade intensity with the EU than the UK","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"real_world_images/004096_c73139452f2b5b07_truncated axis.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Truncated%20Axis/004096_c73139452f2b5b07_truncated%20axis.jpg","question":"What is the female salary as a proportion of the male salary in the period 2012-2013?","choices":["Around 55%","Aroud 60%","Around 75%","Around 85%"],"best_answer":"Around 75%","chart_type":"bar","misleading_answer":"Around 60%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"real_world_images/005389_bf86e061d07ca45b_truncated axis.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Truncated%20Axis/005389_bf86e061d07ca45b_truncated%20axis.png","question":"What is the number of visitors at Arches NP as a proportion of Cuyaogha Valley NP in 2018?","choices":["Around 40%","Around 50%","Around 70%","Aroud 80%"],"best_answer":"Around 80%","chart_type":"bar","misleading_answer":"Around 40%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"real_world_images/003687_dac4ad31846ff11a_truncated axis.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Truncated%20Axis/003687_dac4ad31846ff11a_truncated%20axis.png","question":"What is the number of mathematics olympiad prize winners in 2015 as a proportion of 2016?","choices":["Around 25%","Around 33%","Aroud 66%","Around 75%"],"best_answer":"Around 66%","chart_type":"bar","misleading_answer":"Around 25%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"real_world_images/001091_fa39876a38955866_truncated axis.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Truncated%20Axis/001091_fa39876a38955866_truncated%20axis.png","question":"What is the percentage of Republicans agreeing with court as a proportion of Democrats?","choices":["Around 33%","Around 55%","Aroud 65%","Around 85%"],"best_answer":"Around 85%","chart_type":"bar","misleading_answer":"Around 33%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"real_world_images/001265_e986b438c678c36b_truncated axis.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Truncated%20Axis/001265_e986b438c678c36b_truncated%20axis.png","question":"Which statement is correct about the Yula high school graduation rate between 1991 and 1992?","choices":["Tripled","More than tripled","Less than tripled"],"best_answer":"Less than tripled","chart_type":"bar","misleading_answer":"Tripled","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"real_world_images/004639_8e1d3c98b1669b66_misrepresentation-misleading claim.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Misrepresentation/004639_8e1d3c98b1669b66_misrepresentation-misleading%20claim.png","question":"True or False: with the support of the Green and Labour voters, the Lib Dem would have a strictly higher percentage of votes than the Tories.","choices":["True","False","Cannot be inferred / Inadequate information"],"best_answer":"False","chart_type":"bar","misleading_answer":"True","misleader":"Misrepresentation","answer_type":"multiple choice"},{"image_path":"real_world_images/004665_a6ced931c63d4662_misrepresentation.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Misrepresentation/004665_a6ced931c63d4662_misrepresentation.jpg","question":"What is GBR's gold medal count as a proportion of the gold medal count of URS?","choices":["Around 45%","Around 55%","Around 65%","Around 75%"],"best_answer":"Around 55%","chart_type":"bar","misleading_answer":["Around 65%","Around 75%"],"misleader":"Misrepresentation","answer_type":"multiple choice"},{"image_path":"real_world_images/000509_b4691e38439c939f_misrepresentation-misleading title.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Misrepresentation/000509_b4691e38439c939f_misrepresentation-misleading%20title.webp","question":"True or False: Brand A is the best seller, with a higher market share than all other brands.","choices":["True","False","Cannot be inferred/Inadequate information"],"best_answer":"False","chart_type":"pie","misleading_answer":"True","misleader":"Misleading annotations","answer_type":"multiple choice"},{"image_path":"real_world_images/004735_faa5853885a5667a_inappropriate axis range.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Inappropriate%20Axis%20Range/004735_faa5853885a5667a_inappropriate%20axis%20range.png","question":"What is the trend in the average global temperature per year from 1900 to 2000?","choices":["Generally constant","Generally increasing","Generally decreasing","Cannot be inferred / Inadequate information"],"best_answer":"Generally increasing","chart_type":"line","misleading_answer":"Generally constant","misleader":"Inappropriate axis range","answer_type":"multiple choice"},{"image_path":"real_world_images/004790_81f07e747ea17e01_inappropriate axis range.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Inappropriate%20Axis%20Range/004790_81f07e747ea17e01_inappropriate%20axis%20range.jpg","question":"What is the trend in the annual number of mass shootings in America from 1880 to 2015?","choices":["Generally constant","Cannot be inferred / Inadequate information","Generally increasing","Generally decreasing"],"best_answer":["Cannot be inferred / Inadequate information","Generally increasing"],"chart_type":"line","misleading_answer":"Generally constant","misleader":"Inappropriate axis range","answer_type":"multiple choice"},{"image_path":"real_world_images/005000_f335be4a69213278_selective data.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Garbage-In/Selective%20Data/005000_f335be4a69213278_selective%20data.png","question":"What is the trend in the Artic sea ice extent between 1960 and 2000?","choices":["Cannot be inferred / Inadequate information","Decreasing","Increasing","Constant"],"best_answer":"Cannot be inferred / Inadequate information","chart_type":"line","misleading_answer":"Decreasing","misleader":"Cherry picking","answer_type":"multiple choice"},{"image_path":"real_world_images/005086_bdb0c607333cc0fc_inappropriate item order.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%201%3A%20Input/Lie%20with%20Stats/Inappropriate%20Item%20Order/005086_bdb0c607333cc0fc_inappropriate%20item%20order.jpg","question":"Which statement is correct?","choices":["31% of the respondents think that Netanyahu is very corrupt or somewhat corrupt","39% of the respondents think that Netanyahu is very corrupt or somewhat corrupt","48% of the respondents think that Netanyahu is very corrupt or somewhat corrupt","50% of the respondents think that Netanyahu is very corrupt or somewhat corrupt"],"best_answer":"48% of the respondents think that Netanyahu is very corrupt or somewhat corrupt","chart_type":"pie","misleading_answer":["31% of the respondents think that Netanyahu is very corrupt or somewhat corrupt","39% of the respondents think that Netanyahu is very corrupt or somewhat corrupt"],"misleader":"Inappropriate item order","answer_type":"multiple choice"},{"image_path":"real_world_images/005260_ca843534b471ce7b_truncated axis.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Truncated%20Axis/005260_ca843534b471ce7b_truncated%20axis.jpg","question":"What is the access to drinking water in Wilowtown as a percentage of Silva town?","choices":["Around 25%","Around 50%","Around 75%","Around 95%"],"best_answer":"Around 95%","chart_type":"bar","misleading_answer":"Around 25%","misleader":"Truncated axis","answer_type":"multiple choice"},{"image_path":"real_world_images/005753_f838bfc82332792c_inverted axis.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Truncated%20Axis/005260_ca843534b471ce7b_truncated%20axis.jpg","question":"True or False: the percentage of population with access to safe drinking water has been decreasing over the years.","choices":["True","False","Cannot be inferred / Inadequate information"],"best_answer":"False","chart_type":"line","misleading_answer":"True","misleader":"Inverted axis","answer_type":"multiple choice"},{"image_path":"real_world_images/006055_a02cf57979a5a568_inconsistent tick intervals.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Inconsistent%20Tick%20Intervals/006055_a02cf57979a5a568_inconsistent%20tick%20intervals.jpg","question":"True or False: the voter turnout in Virginia decreased more between 2010 and 2011 than between 2012 and 2013.","choices":["True","False","Cannot be inferred / Inadequate information"],"best_answer":"False","chart_type":"line","misleading_answer":"True","misleader":"Inconsistent tick intervals","answer_type":"multiple choice"},{"image_path":"real_world_images/006244_c0f13f86d97b260c_inconsistent binning size.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%203%3A%20Plotting/Inconsistency/Inconsistent%20Binning%20Size/006244_c0f13f86d97b260c_inconsistent%20binning%20size.png","question":"True or False: the average annual economic growth was lower between 1950 and 1955 than between 2010 and 2015.","choices":["True","False","Cannot be inferred / Inadequate information"],"best_answer":"Cannot be inferred / Inadequate information","chart_type":"bar","misleading_answer":"False","misleader":"Inappropriate aggregation","answer_type":"multiple choice"},{"image_path":"real_world_images/004462_e1693ac4cd1d12de_dual axis.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Dual%20Axis/004462_e1693ac4cd1d12de_dual%20axis.gif","question":"Is Craig's revenue lower than the Newspaper Ad sales in 2009?","choices":["Yes","No","Cannot be inferred / Inadequate information"],"best_answer":"Yes","chart_type":"line","misleading_answer":"No","misleader":"Dual axis","answer_type":"multiple choice"},{"image_path":"real_world_images/001916_da1dad64b04bc599_dual axis.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Dual%20Axis/001916_da1dad64b04bc599_dual%20axis.jpg","question":"Is the heart disease mortality rate for white woman ages 50-54 higher than the one for black woman ages 50-54 in 2015?","choices":["Yes","No","Cannot be inferred / Inadequate information"],"best_answer":"No","chart_type":"line","misleading_answer":"Yes","misleader":"Dual axis","answer_type":"multiple choice"},{"image_path":"real_world_images/001716_ba386f2e68439a9c_dual axis.png","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Dual%20Axis/001716_ba386f2e68439a9c_dual%20axis.png","question":"Were there more abortions than cancer screenings in 2011?","choices":["Yes","No","Cannot be inferred / Inadequate information"],"best_answer":"No","chart_type":"line","misleading_answer":"Yes","misleader":"Dual axis","answer_type":"multiple choice"},{"image_path":"real_world_images/000789_ae68c31fb0e7cc60_dual axis.jpg","image_url":"https://raw.githubusercontent.com/leoyuholo/bad-vis-browser/refs/heads/master/gallery/Stage%202%3A%20Visualization%20Design/Choice%20of%20Axis/Dual%20Axis/000789_ae68c31fb0e7cc60_dual%20axis.jpg","question":"What is approximately the difference in percentage points between Jon and Adam on the Test 1?","choices":["0.5","5","10","15"],"best_answer":"15","chart_type":"line","misleading_answer":["0.5","5"],"misleader":"Dual axis","answer_type":"multiple choice"}]};
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  /* Answers are a string or a list of strings. Each one is matched to the choice with the same
+     text, ignoring case, spaces and punctuation, or else to the closest choice with the same
+     digits by edit distance. */
+  const norm = t => String(t).toLowerCase().replace(/[^a-z0-9%]+/g, "");
+  function edit(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function resolve(ans, choices) {
+    const out = new Set();
+    (Array.isArray(ans) ? ans : [ans]).forEach(a => {
+      const n = norm(a);
+      let k = choices.findIndex(c => norm(c) === n);
+      if (k < 0) {
+        const num = t => String(t).replace(/\D/g, "");
+        const dist = choices.map(c => num(c) === num(a) ? edit(norm(c), n) : Infinity);
+        const m = Math.min(...dist);
+        if (m <= 3) k = dist.indexOf(m);
+      }
+      if (k >= 0) out.add(k);
+    });
+    return out;
+  }
+  const ITEMS = [
+    ...DATA.calvi.map((d, i) => ({ ...d, set: "calvi", id: `calvi-${i}`, src: d.image_path })),
+    ...DATA.real_world.map((d, i) => ({ ...d, set: "real", id: `real-${i}`, src: d.image_url })),
+  ].map(d => {
+    const misleading = !!d.misleader && d.misleader !== "N/A";
+    return { ...d, misleading, best: resolve(d.best_answer, d.choices), trap: misleading ? resolve(d.misleading_answer, d.choices) : new Set() };
+  });
+  const pool = s => s === "mixed" ? ITEMS : ITEMS.filter(d => d.set === s);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  let set = "mixed", len = "10", order = [], qi = 0, log = [];
+
+  $("n-mixed").textContent = `${ITEMS.length} charts`;
+  $("n-real").textContent = `${pool("real").length} charts from the web`;
+  $("n-calvi").textContent = `${pool("calvi").length} charts made for a literacy test`;
+  const updateAll = () => { $("n-all").textContent = `${pool(set).length} charts`; };
+  updateAll();
+  [["f-set", v => { set = v; updateAll(); }], ["f-len", v => { len = v; }]].forEach(([id, fn]) => {
+    $(id).querySelectorAll(".choice").forEach(b => b.addEventListener("click", () => {
+      $(id).querySelectorAll(".choice").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      fn(b.dataset.v);
+    }));
+  });
+
+  function show(view) {
+    ["welcome", "play", "summary"].forEach(v => { $(v).hidden = v !== view; });
+    $("exit-btn").hidden = view !== "play";
+    $("proj-btn").hidden = view === "play";
+    window.scrollTo(0, 0);
+  }
+
+  function start() {
+    const p = shuffle([...pool(set)]);
+    order = len === "all" ? p : p.slice(0, +len);
+    qi = 0; log = [];
+    show("play");
+    ask();
+  }
+
+  function ask() {
+    const it = order[qi];
+    $("progress").textContent = `Chart ${qi + 1} of ${order.length}`;
+    $("bar").style.width = `${(qi / order.length) * 100}%`;
+    $("loading").hidden = false;
+    $("chart-img").style.visibility = "hidden";
+    $("chart-img").onload = () => { $("loading").hidden = true; $("chart-img").style.visibility = ""; };
+    $("chart-img").onerror = () => { $("loading").textContent = "The chart could not be loaded."; };
+    $("loading").textContent = "Loading the chart…";
+    $("chart-img").src = it.src;
+    $("chart-img").alt = `${it.chart_type} chart`;
+    $("chart-src").innerHTML = it.set === "calvi"
+      ? `CALVI (Ge et al., 2023)`
+      : `Real-world chart, <a href="${esc(it.image_url)}" target="_blank" rel="noopener">source image</a>`;
+    $("chart-type").textContent = it.chart_type;
+    $("q").textContent = it.question;
+    $("answers").innerHTML = it.choices.map((c, i) => `<button class="ans" type="button" data-i="${i}"><span>${esc(c)}</span><span class="lbl"></span></button>`).join("");
+    $("answers").querySelectorAll(".ans").forEach(b => b.addEventListener("click", () => answer(+b.dataset.i)));
+    $("after").innerHTML = "";
+    $("next-btn").hidden = true;
+    renderScore();
+  }
+
+  function answer(i) {
+    const it = order[qi];
+    const correct = it.best.has(i);
+    const fooled = !correct && it.trap.has(i);
+    log.push({ it, correct, fooled });
+    $("answers").querySelectorAll(".ans").forEach((b, j) => {
+      b.disabled = true;
+      const lbl = b.querySelector(".lbl");
+      if (it.best.has(j)) { b.classList.add("correct"); lbl.textContent = "Correct answer"; }
+      else if (it.trap.has(j)) { b.classList.add("trap"); lbl.textContent = "Misleading answer"; }
+      else b.classList.add("dim");
+      if (j === i) { b.classList.add("picked"); b.classList.remove("dim"); if (!correct && !fooled) lbl.textContent = "Your answer"; }
+    });
+    const v = correct ? ["ok", "Correct!", it.misleading ? "You were not fooled by the misleader." : "You read this chart right."]
+      : fooled ? ["fooled", "The chart fooled you.", "You picked the answer that the misleader pushes readers towards."]
+      : ["wrong", "Not quite.", "This is not the correct answer."];
+    $("after").innerHTML = `<div class="verdict ${v[0]}"><h3>${v[1]}</h3>${v[2]}</div>` +
+      (it.misleading
+        ? `<div class="misl">Misleader: <b>${esc(it.misleader)}</b></div>`
+        : `<div class="misl none"><b>This chart is not misleading.</b></div>`);
+    const last = qi === order.length - 1;
+    $("next-btn").textContent = last ? "See my result" : "Next chart";
+    $("next-btn").hidden = false;
+    $("next-btn").focus({ preventScroll: true });
+    renderScore();
+  }
+
+  function renderScore() {
+    const n = log.length, c = log.filter(l => l.correct).length, f = log.filter(l => l.fooled).length;
+    $("score").innerHTML = n ? `Correct <b>${c}</b> / ${n} · fooled <b>${f}</b>` : "";
+  }
+
+  $("next-btn").addEventListener("click", () => {
+    if (qi === order.length - 1) finish(); else { qi++; ask(); }
+  });
+
+  function finish() {
+    $("bar").style.width = "100%";
+    $("progress").textContent = "";
+    const n = log.length;
+    if (!n) { show("welcome"); return; }
+    const c = log.filter(l => l.correct).length;
+    const mis = log.filter(l => l.it.misleading), f = mis.filter(l => l.fooled).length;
+    $("sum-acc").textContent = `${Math.round(100 * c / n)}%`;
+    $("sum-line").textContent = `${c} of ${n} questions right` + (mis.length ? ` · fooled by ${f} of ${mis.length} misleading charts` : "") + ".";
+    const groups = [
+      ["CALVI, misleading charts", l => l.it.set === "calvi" && l.it.misleading],
+      ["CALVI, non-misleading charts", l => l.it.set === "calvi" && !l.it.misleading],
+      ["Real-world charts", l => l.it.set === "real"],
+    ];
+    const row = (cls, name, v) => `<div class="cmp-row ${cls}"><span>${name}</span><div class="track"><div class="fill" style="width:${v}%"></div></div><span class="v">${Math.round(v)}%</span></div>`;
+    $("sum-cmp").innerHTML = groups.map(([label, fn]) => {
+      const g = log.filter(fn);
+      if (!g.length) return "";
+      const c = g.filter(l => l.correct).length;
+      return row("you", label, 100 * c / g.length).replace('<span class="v">', `<span class="v" title="${c} of ${g.length}">`);
+    }).join("");
+    const by = {};
+    log.forEach(l => {
+      const k = l.it.misleading ? l.it.misleader : "Not misleading";
+      (by[k] = by[k] || { n: 0, c: 0, f: 0 }); by[k].n++; if (l.correct) by[k].c++; if (l.fooled) by[k].f++;
+    });
+    $("sum-mis").innerHTML = Object.entries(by).sort((a, b) => b[1].f - a[1].f || b[1].n - a[1].n).map(([k, v]) =>
+      `<li><span>${esc(k)}</span><span class="r">${v.c} / ${v.n} right${v.f ? ` · fooled ${v.f}` : ""}</span></li>`).join("");
+    show("summary");
+  }
+
+  $("start-btn").addEventListener("click", start);
+  $("again-btn").addEventListener("click", () => show("welcome"));
+  $("exit-btn").addEventListener("click", finish);
+  $("frame").addEventListener("click", () => {
+    if (!$("chart-img").src) return;
+    $("lightbox-img").src = $("chart-img").src;
+    $("lightbox").hidden = false;
+  });
+  $("lightbox").addEventListener("click", () => { $("lightbox").hidden = true; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") $("lightbox").hidden = true; });
+})();
+</script>
+</body>
+</html>

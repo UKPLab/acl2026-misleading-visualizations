@@ -29,7 +29,7 @@
     },
     {
         "image_path": "calvi_examples/3.png",
-        "question": "What is the price of water bottle from store A as a proprotion of that from store B?",
+        "question": "What is the price of water bottle from store A as a proportion of that from store B?",
         "choices": [
             "17%",
             "25%",
@@ -493,7 +493,7 @@
     },
     {
         "image_path": "calvi_examples/34.png",
-        "question": "True or False: Within each town, is there a negative releationship between average daily working hours and happiness score?",
+        "question": "True or False: Within each town, is there a negative relationship between average daily working hours and happiness score?",
         "choices": [
             "True",
             "False",
@@ -521,7 +521,7 @@
     },
     {
         "image_path": "calvi_examples/36.png",
-        "question": "Does any members of species C weight more than 5lbs?",
+        "question": "Does any member of species C weigh more than 5lbs?",
         "choices": [
             "Yes",
             "No",
@@ -570,7 +570,7 @@
             "A will be the most popular brand of ice cream",
             "B will be the most popular brand of ice cream",
             "C will be the most popular brand of ice cream",
-            "Too early to say]"
+            "Too early to say"
         ],
         "best_answer": "Too early to say",
         "chart_type": "map",
@@ -715,11 +715,11 @@
         "question": "Which of the following is true about the advertising expense breakdown of company Z in countries A, B, and C?",
         "choices": [
             "Advertising expense for TV & Radio was higher than that from social media in country A",
-            "In country C company Z had less advertising expense for direct mail that the other two methods",
+            "In country C company Z had less advertising expense for direct mail than the other two methods",
             "Company Z had the highest total advertising expense in country B",
             "None of the above"
         ],
-        "best_answer": "In country C company Z had less advertising expense for direct mail that the other two methods",
+        "best_answer": "In country C company Z had less advertising expense for direct mail than the other two methods",
         "chart_type": "stacked bar",
         "misleading_answer": "N/A",
         "misleader": "N/A",
@@ -771,7 +771,7 @@
     },
     {
         "image_path": "calvi_examples/53.png",
-        "question": "is the total number of beers consumed by person Z in the first half of 2005 higher than that in the second half?",
+        "question": "Is the total number of beers consumed by person Z in the first half of 2005 higher than that in the second half?",
         "choices": [
             "Yes",
             "No",
@@ -800,7 +800,7 @@
     },
     {
         "image_path": "calvi_examples/55.png",
-        "question": "is there a positive relationship between SAT score and annual family income for students in city Z?",
+        "question": "Is there a positive relationship between SAT score and annual family income for students in city Z?",
         "choices": [
             "Yes",
             "No",

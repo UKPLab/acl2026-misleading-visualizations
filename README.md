@@ -13,7 +13,9 @@ Don't hesitate to send us an e-mail or report an issue, if something is broken (
 
 ## News 📢
 
-- Our paper has been accepted to ACL 2026 Main conference 🔥 See you in San Diego 🌊
+- December 2026: typo corrections to a few CALVI and Real-world subset instances
+
+- Our paper has been accepted to ACL 2026 Main Conference 🔥 See you in San Diego 🌊
 
 - We released a follow-up work ["ChartAttack: Testing the Vulnerability of LLMs to Malicious Prompting in Chart Generation"](https://arxiv.org/abs/2601.12983), check it out 🔥
 - We released a follow-up work ["Is this chart lying to me? Automating the detection of misleading visualizations"](https://arxiv.org/abs/2508.21675), check it out 🔥
@@ -39,8 +41,8 @@ Don't hesitate to send us an e-mail or report an issue, if something is broken (
 </p>
 
 - We propose **six inference-time correction methods** to improve performance on misleading visualizations 🛠️
-  - the best method is to extract the table using the MLLM, then answer with a LLM using the table only
-  - this improves QA performance on misleading visualizations by up to 19.6 percentage points
+  - The best method is to extract the table using the MLLM, then answer with a LLM using the table only
+  - This improves QA performance on misleading visualizations by up to 19.6 percentage points
   - However this degrades the performance on non-misleading visualizations
   - An alternative is to redraw the chart based on the extracted table, yielding smaller improvements
 
@@ -163,13 +165,25 @@ $ python src/evaluate.py --results_folder results_qa --output_file results_qa.cs
 If you find this work relevant to your research or use this code in your work, please cite our paper as follows:
 
 ```bibtex 
-@inproceedings{tonglet2026misleadingvisualizations,
-  title={Protecting multimodal LLMs against misleading visualizations},
-  author={Tonglet, Jonathan and Tuytelaars, Tinne and Moens, Marie-Francine and Gurevych, Iryna},
-  booktitle={The 64th Annual Meeting of the Association for Computational Linguistics},
-  year={2026},
-  url={https://arxiv.org/abs/2502.20503},
-  doi={10.48550/arXiv.2502.20503}
+@inproceedings{tonglet-etal-2026-protecting,
+    title = "Protecting multimodal large language models against misleading visualizations",
+    author = "Tonglet, Jonathan  and
+      Tuytelaars, Tinne  and
+      Moens, Marie-Francine  and
+      Gurevych, Iryna",
+    editor = "Liakata, Maria  and
+      Moreira, Viviane P.  and
+      Zhang, Jiajun  and
+      Jurgens, David",
+    booktitle = "Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+    month = jul,
+    year = "2026",
+    address = "San Diego, California, United States",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2026.acl-long.377/",
+    doi = "10.18653/v1/2026.acl-long.377",
+    pages = "8329--8349",
+    ISBN = "979-8-89176-390-6",
 }
 ```
 
